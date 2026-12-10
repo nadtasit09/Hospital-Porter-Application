@@ -23,7 +23,8 @@ class PorterHomePage extends StatefulWidget {
   });
 
   @override
-  State<PorterHomePage> createState() => _PorterHomePageState();
+  State<PorterHomePage> createState() =>
+      _PorterHomePageState();
 }
 
 class _PorterHomePageState extends State<PorterHomePage> {
@@ -52,17 +53,13 @@ class _PorterHomePageState extends State<PorterHomePage> {
       return;
     }
 
-    setState(() {
-      _selectedIndex = index;
-    });
+    setState(() => _selectedIndex = index);
   }
 
   Future<void> _signOut() async {
     if (_dialogOpen) return;
 
-    setState(() {
-      _dialogOpen = true;
-    });
+    setState(() => _dialogOpen = true);
 
     try {
       final confirmed = await showDialog<bool>(
@@ -71,19 +68,17 @@ class _PorterHomePageState extends State<PorterHomePage> {
           title: const Text('ออกจากระบบ?'),
           content: const Text(
             'งานที่รับไว้ยังผูกกับบัญชีเดิม '
-            'การออกจากระบบไม่ใช่การยกเลิกหรือคืนงาน',
+            'การออกจากระบบไม่ใช่การคืนงาน',
           ),
           actions: [
             TextButton(
-              onPressed: () {
-                Navigator.of(dialogContext).pop(false);
-              },
+              onPressed: () =>
+                  Navigator.of(dialogContext).pop(false),
               child: const Text('อยู่หน้านี้'),
             ),
             FilledButton(
-              onPressed: () {
-                Navigator.of(dialogContext).pop(true);
-              },
+              onPressed: () =>
+                  Navigator.of(dialogContext).pop(true),
               child: const Text('ออกจากระบบ'),
             ),
           ],
@@ -104,14 +99,12 @@ class _PorterHomePageState extends State<PorterHomePage> {
       );
     } catch (_) {
       _showMessage(
-        'ออกจากระบบไม่สำเร็จ กรุณาลองอีกครั้ง',
+        'ออกจากระบบไม่สำเร็จ',
         isError: true,
       );
     } finally {
       if (mounted) {
-        setState(() {
-          _dialogOpen = false;
-        });
+        setState(() => _dialogOpen = false);
       }
     }
   }
@@ -120,122 +113,127 @@ class _PorterHomePageState extends State<PorterHomePage> {
     PorterRequest request,
     _JobAction action,
   ) async {
-    if (_dialogOpen) return;
+    if (_dialogOpen || request.isCancelled) return;
 
-    final String title;
-    final String description;
+    final title = switch (action) {
+      _JobAction.accept => 'รับงาน',
+      _JobAction.start => 'เริ่มเคลื่อนย้าย',
+      _JobAction.complete => 'เสร็จสิ้นงาน',
+      _JobAction.release => 'คืนงานเข้าคิว',
+    };
 
-    switch (action) {
-      case _JobAction.accept:
-        title = 'รับงาน';
-        description = 'ยืนยันให้คุณเป็นผู้รับผิดชอบงานนี้';
-        break;
-      case _JobAction.start:
-        title = 'เริ่มเคลื่อนย้าย';
-        description = 'ยืนยันเมื่อเริ่มเคลื่อนย้ายผู้ป่วยแล้ว';
-        break;
-      case _JobAction.complete:
-        title = 'เสร็จสิ้นงาน';
-        description =
-            'ยืนยันเมื่อเคลื่อนย้ายและส่งมอบเรียบร้อยแล้ว '
-            'งานจะย้ายไปประวัติ';
-        break;
-      case _JobAction.release:
-        title = 'คืนงานเข้าคิว';
-        description =
-            'งานจะกลับไปรอพนักงานเปลรับอีกครั้ง '
-            'โดยเก็บชื่อผู้คืน เวลา และเหตุผลไว้ในประวัติ';
-        break;
-    }
+    final description = switch (action) {
+      _JobAction.accept =>
+        'ยืนยันให้คุณเป็นผู้รับผิดชอบงานนี้',
+      _JobAction.start =>
+        'ยืนยันเมื่อเริ่มเคลื่อนย้ายผู้ป่วยแล้ว',
+      _JobAction.complete =>
+        'ยืนยันเมื่อส่งมอบผู้ป่วยเรียบร้อยแล้ว',
+      _JobAction.release =>
+        'งานจะกลับไปรอพนักงานคนอื่นรับอีกครั้ง',
+    };
 
-    final reasonFormKey = GlobalKey<FormState>();
+    final reasonKey = GlobalKey<FormState>();
     String reason = '';
 
-    setState(() {
-      _dialogOpen = true;
-    });
+    setState(() => _dialogOpen = true);
 
     try {
       final confirmed = await showDialog<bool>(
         context: context,
         barrierDismissible: false,
-        builder: (dialogContext) {
-          return AlertDialog(
-            insetPadding: const EdgeInsets.all(16),
-            title: Text('ยืนยัน$title'),
-            content: SizedBox(
-              width: 440,
-              child: SingleChildScrollView(
-                child: Form(
-                  key: reasonFormKey,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        request.id,
-                        style: Theme.of(dialogContext)
-                            .textTheme
-                            .titleMedium,
-                      ),
-                      const SizedBox(height: 16),
-                      Text('จุดรับ: ${request.pickupLocation}'),
-                      const SizedBox(height: 8),
-                      Text('อุปกรณ์: ${request.equipment}'),
-                      const SizedBox(height: 16),
-                      Text(description),
 
-                      if (action == _JobAction.release) ...[
-                        const SizedBox(height: 20),
-                        TextFormField(
-                          autofocus: true,
-                          minLines: 2,
-                          maxLines: 4,
-                          maxLength: 300,
-                          decoration: const InputDecoration(
-                            labelText: 'เหตุผลในการคืนงาน',
-                            hintText: 'ระบุเหตุผลให้ผู้เกี่ยวข้องทราบ',
-                            alignLabelWithHint: true,
-                          ),
-                          onChanged: (value) {
-                            reason = value;
-                          },
-                          validator: (value) {
-                            if (value == null ||
-                                value.trim().isEmpty) {
-                              return 'กรุณาระบุเหตุผล';
-                            }
-                            return null;
-                          },
+        builder: (dialogContext) => AlertDialog(
+          insetPadding: const EdgeInsets.all(16),
+          title: Text('ยืนยัน$title'),
+
+          content: SizedBox(
+            width: 460,
+            child: SingleChildScrollView(
+              child: Form(
+                key: reasonKey,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment:
+                      CrossAxisAlignment.start,
+
+                  children: [
+                    Text(
+                      request.id,
+                      style: Theme.of(dialogContext)
+                          .textTheme
+                          .titleMedium,
+                    ),
+
+                    const SizedBox(height: 16),
+
+                    _buildRoute(request),
+
+                    _detail('อุปกรณ์', request.equipment),
+
+                    _detail(
+                      'ออกซิเจน',
+                      request.needsOxygen
+                          ? 'ต้องใช้'
+                          : 'ไม่ต้องใช้',
+                    ),
+
+                    _detail(
+                      'วัตถุประสงค์ / ข้อควรระวัง',
+                      request.patientDescription,
+                    ),
+
+                    const Divider(height: 32),
+
+                    Text(description),
+
+                    if (action == _JobAction.release) ...[
+                      const SizedBox(height: 20),
+
+                      TextFormField(
+                        minLines: 2,
+                        maxLines: 4,
+                        maxLength: 300,
+                        decoration: const InputDecoration(
+                          labelText: 'เหตุผลในการคืนงาน',
                         ),
-                      ],
+                        onChanged: (value) => reason = value,
+                        validator: (value) {
+                          if (value == null ||
+                              value.trim().isEmpty) {
+                            return 'กรุณาระบุเหตุผล';
+                          }
+                          return null;
+                        },
+                      ),
                     ],
-                  ),
+                  ],
                 ),
               ),
             ),
-            actions: [
-              TextButton(
-                onPressed: () {
-                  Navigator.of(dialogContext).pop(false);
-                },
-                child: const Text('กลับ'),
-              ),
-              FilledButton(
-                onPressed: () {
-                  if (action == _JobAction.release &&
-                      !(reasonFormKey.currentState?.validate() ??
-                          false)) {
-                    return;
-                  }
+          ),
 
-                  Navigator.of(dialogContext).pop(true);
-                },
-                child: Text(title),
-              ),
-            ],
-          );
-        },
+          actions: [
+            TextButton(
+              onPressed: () =>
+                  Navigator.of(dialogContext).pop(false),
+              child: const Text('กลับ'),
+            ),
+
+            FilledButton(
+              onPressed: () {
+                if (action == _JobAction.release &&
+                    !(reasonKey.currentState?.validate() ??
+                        false)) {
+                  return;
+                }
+
+                Navigator.of(dialogContext).pop(true);
+              },
+              child: Text(title),
+            ),
+          ],
+        ),
       );
 
       if (!mounted || confirmed != true) return;
@@ -244,25 +242,28 @@ class _PorterHomePageState extends State<PorterHomePage> {
 
       switch (action) {
         case _JobAction.accept:
-          repository.acceptRequest(
+          await repository.acceptRequest(
             requestId: request.id,
             porter: widget.user,
           );
           break;
+
         case _JobAction.start:
-          repository.startRequest(
+          await repository.startRequest(
             requestId: request.id,
             porter: widget.user,
           );
           break;
+
         case _JobAction.complete:
-          repository.completeRequest(
+          await repository.completeRequest(
             requestId: request.id,
             porter: widget.user,
           );
           break;
+
         case _JobAction.release:
-          repository.releaseRequest(
+          await repository.releaseRequest(
             requestId: request.id,
             porter: widget.user,
             reason: reason,
@@ -270,24 +271,41 @@ class _PorterHomePageState extends State<PorterHomePage> {
           break;
       }
 
-      _showMessage('${request.id} • บันทึก$titleแล้ว');
+      if (!mounted) return;
+
+      setState(() {
+        _selectedIndex = switch (action) {
+          _JobAction.accept => 1,
+          _JobAction.start => 1,
+          _JobAction.complete => 2,
+          _JobAction.release => 0,
+        };
+      });
+
+      _showMessage('${request.id} • บันทึก$titleสำเร็จ');
+
     } on StateError catch (error) {
       _showMessage(error.message, isError: true);
+
     } on ArgumentError catch (_) {
       _showMessage(
-        'กรุณาตรวจสอบข้อมูลหรือเหตุผลในการทำรายการ',
+        'กรุณาตรวจสอบข้อมูลและเหตุผล',
         isError: true,
       );
-    } catch (_) {
+
+    } catch (error) {
+      debugPrint('Porter Action Error: $error');
+
       _showMessage(
-        'ทำรายการไม่สำเร็จ กรุณาลองอีกครั้ง',
+        'ทำรายการไม่สำเร็จ '
+        'คำขออาจถูกยกเลิกหรือมีผู้รับงานแล้ว '
+        'กรุณาตรวจสอบรายการล่าสุด',
         isError: true,
       );
+
     } finally {
       if (mounted) {
-        setState(() {
-          _dialogOpen = false;
-        });
+        setState(() => _dialogOpen = false);
       }
     }
   }
@@ -316,20 +334,19 @@ class _PorterHomePageState extends State<PorterHomePage> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final desktopLayout = constraints.maxWidth >= 1000;
+        final desktop = constraints.maxWidth >= 1000;
 
         return Scaffold(
           appBar: AppBar(
             automaticallyImplyLeading: false,
             title: const Text('พื้นที่พนักงานเปล'),
           ),
-          bottomNavigationBar: desktopLayout
+
+          bottomNavigationBar: desktop
               ? null
               : NavigationBar(
                   selectedIndex: _selectedIndex,
                   onDestinationSelected: _selectMenu,
-                  labelBehavior:
-                      NavigationDestinationLabelBehavior.alwaysShow,
                   destinations: const [
                     NavigationDestination(
                       icon: Icon(Icons.inbox_outlined),
@@ -349,45 +366,47 @@ class _PorterHomePageState extends State<PorterHomePage> {
                     ),
                   ],
                 ),
+
           body: SafeArea(
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+              crossAxisAlignment:
+                  CrossAxisAlignment.stretch,
               children: [
-                if (desktopLayout) ...[
+                if (desktop) ...[
                   _buildSidebar(),
-                  const VerticalDivider(width: 1, thickness: 1),
+                  const VerticalDivider(width: 1),
                 ],
+
                 Expanded(
                   child: ListenableBuilder(
                     listenable: repository,
+
                     builder: (context, child) {
-                      final waiting = repository.waitingRequests;
+                      final waiting =
+                          repository.waitingRequests;
+
                       final active = repository.jobsForPorter(
                         widget.user.id,
                       );
-                      final history =
+
+                      final completed =
                           repository.completedJobsForPorter(
                         widget.user.id,
                       );
 
-                      final List<PorterRequest> visible;
-
-                      switch (_selectedIndex) {
-                        case 0:
-                          visible = waiting;
-                          break;
-                        case 1:
-                          visible = active;
-                          break;
-                        default:
-                          visible = history;
-                      }
+                      final visible = switch (_selectedIndex) {
+                        0 => waiting,
+                        1 => active,
+                        _ => completed,
+                      };
 
                       return _buildContent(
-                        requests: visible,
-                        waitingCount: waiting.length,
-                        activeCount: active.length,
-                        completedCount: history.length,
+                        visible,
+                        waiting.length,
+                        active.length,
+                        completed.length,
+                        repository.isLoading,
+                        repository.syncError,
                       );
                     },
                   ),
@@ -401,36 +420,36 @@ class _PorterHomePageState extends State<PorterHomePage> {
   }
 
   Widget _buildSidebar() {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final colors = Theme.of(context).colorScheme;
 
     return SizedBox(
       width: 220,
       child: ListView(
         padding: const EdgeInsets.all(12),
         children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(
-              'พื้นที่ทำงาน',
-              style: theme.textTheme.bodySmall,
-            ),
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Text('พื้นที่ทำงาน'),
           ),
-          for (var index = 0; index < _menuLabels.length; index++) ...[
-            if (index == 3) const Divider(height: 32),
+
+          for (var i = 0; i < _menuLabels.length; i++) ...[
+            if (i == 3) const Divider(height: 32),
+
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: ListTile(
-                enabled: !_dialogOpen,
-                selected: _selectedIndex == index,
-                selectedTileColor: colors.primaryContainer,
-                selectedColor: colors.onPrimaryContainer,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+              child: Material(
+                color: Colors.transparent,
+                borderRadius: BorderRadius.circular(16),
+                clipBehavior: Clip.antiAlias,
+
+                child: ListTile(
+                  selected: _selectedIndex == i,
+                  selectedTileColor: colors.primaryContainer,
+                  enabled: !_dialogOpen,
+                  leading: Icon(_menuIcons[i]),
+                  title: Text(_menuLabels[i]),
+                  onTap: () => _selectMenu(i),
                 ),
-                leading: Icon(_menuIcons[index]),
-                title: Text(_menuLabels[index]),
-                onTap: () => _selectMenu(index),
               ),
             ),
           ],
@@ -439,40 +458,56 @@ class _PorterHomePageState extends State<PorterHomePage> {
     );
   }
 
-  Widget _buildContent({
-    required List<PorterRequest> requests,
-    required int waitingCount,
-    required int activeCount,
-    required int completedCount,
-  }) {
+  Widget _buildContent(
+    List<PorterRequest> requests,
+    int waitingCount,
+    int activeCount,
+    int completedCount,
+    bool isLoading,
+    String? syncError,
+  ) {
     final theme = Theme.of(context);
+    final unavailable = isLoading || syncError != null;
 
     const subtitles = [
-      'ตรวจจุดรับและอุปกรณ์ก่อนรับงาน',
-      'เริ่มงาน จบงาน หรือคืนงานก่อนเริ่มเคลื่อนย้าย',
-      'งานเสร็จสิ้น เรียงจากรายการล่าสุด',
+      'ตรวจสอบจุดรับ จุดส่ง และอุปกรณ์ก่อนรับงาน',
+      'เริ่มเคลื่อนย้าย จบงาน หรือคืนงาน',
+      'ประวัติงานเสร็จสิ้น เรียงจากรายการล่าสุด',
     ];
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final padding = constraints.maxWidth < 600 ? 16.0 : 28.0;
-
         return SingleChildScrollView(
-          key: PageStorageKey<String>('porter-page-$_selectedIndex'),
-          padding: EdgeInsets.all(padding),
+          key: PageStorageKey(
+            'porter-page-$_selectedIndex',
+          ),
+          padding: EdgeInsets.all(
+            constraints.maxWidth < 600 ? 16 : 28,
+          ),
+
           child: Align(
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 1200),
+
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment:
+                    CrossAxisAlignment.stretch,
+
                 children: [
                   _buildOverview(
                     waitingCount,
                     activeCount,
                     completedCount,
+                    unavailable,
                   ),
+
+                  const SizedBox(height: 16),
+
+                  _buildSyncStatus(isLoading, syncError),
+
                   const SizedBox(height: 28),
+
                   Row(
                     children: [
                       Expanded(
@@ -481,55 +516,76 @@ class _PorterHomePageState extends State<PorterHomePage> {
                           style: theme.textTheme.titleLarge,
                         ),
                       ),
-                      const SizedBox(width: 12),
+
                       Text(
-                        '${requests.length} รายการ',
-                        style: theme.textTheme.bodyMedium,
+                        unavailable
+                            ? '— รายการ'
+                            : '${requests.length} รายการ',
                       ),
                     ],
                   ),
+
                   const SizedBox(height: 8),
-                  Text(
-                    subtitles[_selectedIndex],
-                    style: theme.textTheme.bodyMedium,
-                  ),
+
+                  Text(subtitles[_selectedIndex]),
+
                   const SizedBox(height: 20),
 
-                  if (requests.isEmpty)
-                    _buildEmptyState()
+                  if (syncError != null)
+                    _messageCard(
+                      Icons.cloud_off_outlined,
+                      'ไม่สามารถโหลดข้อมูลได้',
+                      syncError,
+                    )
+
+                  else if (isLoading)
+                    const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(28),
+                        child: CircularProgressIndicator(),
+                      ),
+                    )
+
+                  else if (requests.isEmpty)
+                    _messageCard(
+                      _menuIcons[_selectedIndex],
+                      'ยังไม่มีรายการงาน',
+                      'รายการงานจะแสดงที่นี่โดยอัตโนมัติ',
+                    )
+
                   else
                     LayoutBuilder(
                       builder: (context, cardConstraints) {
-                        final largeText =
-                            MediaQuery.textScalerOf(context)
-                                    .scale(1) >
-                                1.3;
-
                         final twoColumns =
-                            cardConstraints.maxWidth >= 820 &&
-                                !largeText;
+                            cardConstraints.maxWidth >= 900 &&
+                            MediaQuery.textScalerOf(context)
+                                .scale(1) <= 1.3;
 
-                        final cardWidth = twoColumns
+                        final width = twoColumns
                             ? (cardConstraints.maxWidth - 16) / 2
                             : cardConstraints.maxWidth;
 
                         return Wrap(
                           spacing: 16,
                           runSpacing: 16,
-                          children: requests.map((request) {
-                            return SizedBox(
-                              width: cardWidth,
-                              child: _buildJobCard(request),
-                            );
-                          }).toList(),
+                          children: [
+                            for (final request in requests)
+                              SizedBox(
+                                key: ValueKey(request.id),
+                                width: width,
+                                child: _buildJobCard(request),
+                              ),
+                          ],
                         );
                       },
                     ),
 
                   const SizedBox(height: 28),
+
                   Text(
-                    'ระบบจำลอง • ข้อมูลอยู่ในหน่วยความจำ\n'
-                    'การรีเฟรชหรือเริ่มแอปใหม่จะล้างรายการ',
+                    'ระบบทดสอบบริการเปลออนไลน์ • '
+                    'กรุณาไม่ใช้ข้อมูลผู้ป่วยจริง',
+                    textAlign: TextAlign.center,
                     style: theme.textTheme.bodySmall,
                   ),
                 ],
@@ -545,55 +601,116 @@ class _PorterHomePageState extends State<PorterHomePage> {
     int waitingCount,
     int activeCount,
     int completedCount,
+    bool unavailable,
   ) {
     final theme = Theme.of(context);
-    final isBusy = activeCount > 0;
+    final colors = theme.colorScheme;
 
-    // สีตามใบงาน
-    final statusColor = isBusy
-        ? const Color(0xFF146C2E)
-        : const Color(0xFFB3261E);
+    final busy = activeCount > 0;
+
+    final statusColor = unavailable
+        ? colors.onSurfaceVariant
+        : busy
+            ? const Color(0xFF146C2E)
+            : const Color(0xFFB3261E);
 
     return Container(
-      width: double.infinity,
       padding: const EdgeInsets.all(22),
-      decoration: _cardDecoration(),
+      decoration: BoxDecoration(
+        color: colors.primaryContainer,
+        borderRadius: BorderRadius.circular(24),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            widget.user.displayName,
-            style: theme.textTheme.titleLarge,
-          ),
-          const SizedBox(height: 6),
-          Text(
-            DemoData.departmentName(widget.user.departmentId),
-            style: theme.textTheme.bodyMedium,
-          ),
-          const SizedBox(height: 18),
           Row(
             children: [
-              Icon(Icons.circle, size: 12, color: statusColor),
-              const SizedBox(width: 8),
+              CircleAvatar(
+                radius: 30,
+                backgroundColor: colors.primary,
+                child: Icon(
+                  Icons.badge_outlined,
+                  size: 32,
+                  color: colors.onPrimary,
+                ),
+              ),
+
+              const SizedBox(width: 16),
+
               Expanded(
-                child: Text(
-                  isBusy ? 'กำลังปฏิบัติหน้าที่' : 'ว่าง',
-                  style: theme.textTheme.titleSmall,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('พนักงานบริการเปล'),
+                    const SizedBox(height: 6),
+                    Text(
+                      widget.user.displayName,
+                      style: theme.textTheme.titleLarge,
+                    ),
+                    Text(
+                      DemoData.departmentName(
+                        widget.user.departmentId,
+                      ),
+                    ),
+                    Text(
+                      'รหัสพนักงาน: ${widget.user.username}',
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
-          const Divider(height: 32),
-          Wrap(
-            spacing: 32,
-            runSpacing: 16,
+
+          const SizedBox(height: 20),
+
+          Row(
             children: [
-              _countItem('รอรับ', waitingCount),
-              _countItem('งานของฉัน', activeCount),
-              _countItem('เสร็จสิ้น', completedCount),
+              Icon(Icons.circle, color: statusColor, size: 12),
+              const SizedBox(width: 8),
+
+              Expanded(
+                child: Text(
+                  unavailable
+                      ? 'ยังไม่ทราบสถานะงาน'
+                      : busy
+                          ? 'กำลังปฏิบัติหน้าที่'
+                          : 'ว่าง',
+
+                  style: TextStyle(color: statusColor),
+                ),
+              ),
             ],
           ),
+
+          const Divider(height: 32),
+
+          Wrap(
+            spacing: 28,
+            runSpacing: 16,
+            children: [
+              _countItem(
+                'รอรับ',
+                waitingCount,
+                unavailable,
+                Icons.inbox_outlined,
+              ),
+              _countItem(
+                'งานของฉัน',
+                activeCount,
+                unavailable,
+                Icons.assignment_outlined,
+              ),
+              _countItem(
+                'เสร็จสิ้น',
+                completedCount,
+                unavailable,
+                Icons.check_circle_outline,
+              ),
+            ],
+          ),
+
           const SizedBox(height: 16),
+
           Text(
             'สถานะคำนวณจากงานที่รับไว้ ไม่ใช่สถานะออนไลน์',
             style: theme.textTheme.bodySmall,
@@ -603,211 +720,542 @@ class _PorterHomePageState extends State<PorterHomePage> {
     );
   }
 
-  Widget _countItem(String label, int count) {
+  Widget _countItem(
+    String label,
+    int count,
+    bool unavailable,
+    IconData icon,
+  ) {
     final theme = Theme.of(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Icon(icon, color: theme.colorScheme.primary),
+        const SizedBox(height: 8),
         Text(
-          '$count',
-          style: theme.textTheme.headlineSmall?.copyWith(
-            color: theme.colorScheme.primary,
-          ),
+          unavailable ? '—' : '$count',
+          style: theme.textTheme.headlineMedium,
         ),
-        const SizedBox(height: 4),
-        Text(label, style: theme.textTheme.bodyMedium),
+        Text(label),
       ],
     );
+  }
+
+  Widget _buildSyncStatus(
+    bool isLoading,
+    String? syncError,
+  ) {
+    final colors = Theme.of(context).colorScheme;
+
+    final color = syncError != null
+        ? colors.error
+        : isLoading
+            ? colors.primary
+            : Colors.green.shade700;
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(14),
+      ),
+
+      child: Row(
+        children: [
+          Icon(
+            syncError != null
+                ? Icons.cloud_off_outlined
+                : isLoading
+                    ? Icons.sync_rounded
+                    : Icons.cloud_done_outlined,
+            color: color,
+          ),
+
+          const SizedBox(width: 12),
+
+          Expanded(
+            child: Text(
+              syncError != null
+                  ? 'ไม่สามารถซิงก์ข้อมูลได้'
+                  : isLoading
+                      ? 'กำลังโหลดข้อมูลคำขอ'
+                      : 'โหลดข้อมูลจากฐานข้อมูลแล้ว',
+
+              style: TextStyle(color: color),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Color _statusColor(RequestStatus status) {
+    switch (status) {
+      case RequestStatus.waiting:
+        return Colors.orange.shade800;
+      case RequestStatus.accepted:
+        return Colors.blue.shade700;
+      case RequestStatus.transporting:
+        return Colors.purple.shade700;
+      case RequestStatus.completed:
+        return Colors.green.shade700;
+      case RequestStatus.cancelled:
+        return Theme.of(context).colorScheme.error;
+    }
   }
 
   Widget _buildJobCard(PorterRequest request) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final statusColor = _statusColor(request.status);
 
-    final _JobAction? action;
-    final String buttonLabel;
+    final _JobAction? action = switch (request.status) {
+      RequestStatus.waiting => _JobAction.accept,
+      RequestStatus.accepted => _JobAction.start,
+      RequestStatus.transporting => _JobAction.complete,
+      RequestStatus.completed => null,
+      RequestStatus.cancelled => null,
+    };
 
-    switch (request.status) {
-      case RequestStatus.waiting:
-        action = _JobAction.accept;
-        buttonLabel = 'รับงานนี้';
-        break;
-      case RequestStatus.accepted:
-        action = _JobAction.start;
-        buttonLabel = 'เริ่มเคลื่อนย้าย';
-        break;
-      case RequestStatus.transporting:
-        action = _JobAction.complete;
-        buttonLabel = 'เสร็จสิ้นงาน';
-        break;
-      case RequestStatus.completed:
-        action = null;
-        buttonLabel = '';
-        break;
-    }
+    final buttonLabel = switch (request.status) {
+      RequestStatus.waiting => 'รับงานนี้',
+      RequestStatus.accepted => 'เริ่มเคลื่อนย้าย',
+      RequestStatus.transporting => 'เสร็จสิ้นงาน',
+      RequestStatus.completed => '',
+      RequestStatus.cancelled => '',
+    };
 
-    return Container(
-      key: ValueKey('card-${request.id}'),
-      decoration: _cardDecoration(),
+    final buttonIcon = switch (request.status) {
+      RequestStatus.waiting =>
+        Icons.assignment_turned_in_outlined,
+      RequestStatus.accepted => Icons.play_arrow_rounded,
+      RequestStatus.transporting =>
+        Icons.check_circle_outline,
+      RequestStatus.completed => Icons.check_rounded,
+      RequestStatus.cancelled => Icons.cancel_outlined,
+    };
+
+    return Material(
+      color: colors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24),
+        side: BorderSide(color: colors.outlineVariant),
+      ),
       clipBehavior: Clip.antiAlias,
+
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+            padding: const EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Wrap(
-                  spacing: 12,
+                  spacing: 10,
                   runSpacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
+                  crossAxisAlignment:
+                      WrapCrossAlignment.center,
                   children: [
                     Text(
                       request.id,
-                      style: theme.textTheme.titleMedium,
+                      style: theme.textTheme.titleSmall,
                     ),
+
                     Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
+                        horizontal: 12,
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: colors.primaryContainer,
+                        color: statusColor.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(10),
                       ),
+
                       child: Text(
                         request.statusLabel,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: colors.onPrimaryContainer,
+                        style: TextStyle(color: statusColor),
+                      ),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 8),
+
+                Text(
+                  'สร้างเมื่อ ${_formatTime(request.createdAt)}',
+                  style: theme.textTheme.bodySmall,
+                ),
+
+                const SizedBox(height: 16),
+
+                Row(
+                  children: [
+                    Icon(
+                      Icons.apartment_rounded,
+                      color: colors.primary,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        DemoData.departmentName(
+                          request.departmentId,
                         ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
-                Text(
-                  'สร้างเมื่อ ${_formatTime(request.createdAt)}',
-                  style: theme.textTheme.bodySmall,
-                ),
-                const SizedBox(height: 20),
-                Text(
-                  request.pickupLocation,
-                  style: theme.textTheme.titleLarge,
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  DemoData.departmentName(request.departmentId),
-                  style: theme.textTheme.bodyMedium,
-                ),
+
                 const SizedBox(height: 16),
+
+                _buildRoute(request),
+
+                const SizedBox(height: 16),
+
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    Chip(label: Text(request.equipment)),
+                    Chip(
+                      avatar: Icon(
+                        request.equipment == 'รถเข็นนั่ง'
+                            ? Icons.accessible_rounded
+                            : Icons.bed_outlined,
+                        size: 18,
+                      ),
+                      label: Text(request.equipment),
+                    ),
+
                     if (request.needsOxygen)
-                      const Chip(label: Text('ต้องใช้ออกซิเจน')),
+                      Chip(
+                        avatar: Icon(
+                          Icons.air_rounded,
+                          color: colors.error,
+                          size: 18,
+                        ),
+                        label: const Text('ต้องใช้ออกซิเจน'),
+                      ),
                   ],
                 ),
 
-                if (action != null) ...[
-                  const SizedBox(height: 16),
+                const SizedBox(height: 16),
+
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: colors.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'วัตถุประสงค์ / ข้อควรระวัง',
+                        style: theme.textTheme.titleSmall,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(request.patientDescription),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 16),
+
+                _buildProgress(request.status),
+
+                const SizedBox(height: 16),
+
+                if (action != null)
                   SizedBox(
                     width: double.infinity,
-                    child: FilledButton(
+                    child: FilledButton.icon(
                       onPressed: _dialogOpen
                           ? null
-                          : () => _performAction(request, action!),
-                      child: Text(buttonLabel),
+                          : () => _performAction(
+                                request,
+                                action,
+                              ),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 52),
+                      ),
+                      icon: Icon(buttonIcon),
+                      label: Text(buttonLabel),
                     ),
                   ),
-                ],
 
-                // คืนงานได้เฉพาะก่อนเริ่มเคลื่อนย้าย
-                if (request.status == RequestStatus.accepted) ...[
+                if (request.status ==
+                    RequestStatus.accepted) ...[
                   const SizedBox(height: 10),
+
                   SizedBox(
                     width: double.infinity,
-                    child: OutlinedButton(
+                    child: OutlinedButton.icon(
                       onPressed: _dialogOpen
                           ? null
                           : () => _performAction(
                                 request,
                                 _JobAction.release,
                               ),
-                      child: const Text('คืนงานเข้าคิว'),
+                      icon: const Icon(
+                        Icons.assignment_return_outlined,
+                      ),
+                      label: const Text('คืนงานเข้าคิว'),
                     ),
                   ),
                 ],
               ],
             ),
           ),
+
           Theme(
             data: theme.copyWith(
               dividerColor: Colors.transparent,
             ),
+
             child: ExpansionTile(
-              key: PageStorageKey<String>(
+              key: PageStorageKey(
                 'porter-detail-${request.id}',
               ),
+
               tilePadding: const EdgeInsets.symmetric(
                 horizontal: 20,
-                vertical: 4,
               ),
-              childrenPadding:
-                  const EdgeInsets.fromLTRB(20, 0, 20, 20),
+
+              childrenPadding: const EdgeInsets.fromLTRB(
+                20, 0, 20, 20,
+              ),
+
               expandedCrossAxisAlignment:
                   CrossAxisAlignment.start,
-              title: Text(
-                'รายละเอียดและประวัติ',
-                style: theme.textTheme.bodyMedium,
-              ),
+
+              title: const Text('รายละเอียดและประวัติ'),
+
               children: [
                 const Divider(),
-                _detail('ผู้เรียก', request.requesterName),
-                _detail('ลักษณะผู้ป่วย', request.patientDescription),
+
+                _detail('ผู้เรียกบริการ', request.requesterName),
+
+                _detail('จุดรับผู้ป่วย', request.pickupLocation),
+
+                _detail(
+                  'จุดหมายปลายทาง',
+                  request.destinationLabel,
+                ),
+
+                _detail(
+                  'วัตถุประสงค์ / ข้อควรระวัง',
+                  request.patientDescription,
+                ),
+
                 _detail(
                   'ออกซิเจน',
-                  request.needsOxygen ? 'ต้องใช้' : 'ไม่ต้องใช้',
+                  request.needsOxygen
+                      ? 'ต้องใช้'
+                      : 'ไม่ต้องใช้',
                 ),
+
                 if (request.porterName != null)
                   _detail('ผู้รับผิดชอบ', request.porterName!),
+
                 if (request.acceptedAt != null)
                   _detail(
                     'รับงานเมื่อ',
                     _formatTime(request.acceptedAt!),
                   ),
+
                 if (request.startedAt != null)
                   _detail(
                     'เริ่มเคลื่อนย้าย',
                     _formatTime(request.startedAt!),
                   ),
+
                 if (request.completedAt != null)
                   _detail(
                     'เสร็จสิ้นเมื่อ',
                     _formatTime(request.completedAt!),
                   ),
+
                 if (request.events.isNotEmpty) ...[
-                  const Divider(),
+                  const Divider(height: 32),
+
                   Text(
                     'ลำดับเหตุการณ์',
-                    style: theme.textTheme.titleSmall,
+                    style: theme.textTheme.titleMedium,
                   ),
-                  ...request.events.map(
-                    (event) => _detail(
+
+                  for (final event in request.events)
+                    _detail(
                       event.action,
                       '${event.actorName}\n'
                       '${_formatTime(event.occurredAt)}',
                     ),
-                  ),
                 ],
               ],
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildRoute(PorterRequest request) {
+    final colors = Theme.of(context).colorScheme;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.outlineVariant),
+      ),
+
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _routePoint(
+            Icons.radio_button_checked,
+            'ต้นทาง • จุดรับผู้ป่วย',
+            request.pickupLocation,
+          ),
+
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 7,
+              vertical: 8,
+            ),
+            child: Icon(
+              Icons.arrow_downward_rounded,
+              color: colors.primary,
+            ),
+          ),
+
+          _routePoint(
+            Icons.location_on_rounded,
+            'ปลายทาง • จุดส่งผู้ป่วย',
+            request.destinationLabel,
+          ),
+
+          if (!request.hasDestination) ...[
+            const SizedBox(height: 12),
+
+            Text(
+              'คำขอนี้ยังไม่ระบุปลายทาง '
+              'กรุณาสอบถามผู้เรียกก่อนเคลื่อนย้าย',
+
+              style: TextStyle(color: colors.error),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _routePoint(
+    IconData icon,
+    String label,
+    String value,
+  ) {
+    final theme = Theme.of(context);
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, color: theme.colorScheme.primary),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: theme.textTheme.labelMedium),
+              const SizedBox(height: 4),
+              Text(value, style: theme.textTheme.bodyLarge),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildProgress(RequestStatus status) {
+    final colors = Theme.of(context).colorScheme;
+
+    final step = switch (status) {
+      RequestStatus.waiting => 0,
+      RequestStatus.accepted => 1,
+      RequestStatus.transporting => 2,
+      RequestStatus.completed => 3,
+      RequestStatus.cancelled => -1,
+    };
+
+    if (step < 0) return const SizedBox.shrink();
+
+    const labels = [
+      'รอรับงาน',
+      'รับงาน',
+      'เคลื่อนย้าย',
+      'เสร็จสิ้น',
+    ];
+
+    return Column(
+      children: [
+        Row(
+          children: [
+            for (var i = 0; i < 4; i++) ...[
+              CircleAvatar(
+                radius: 13,
+                backgroundColor: i <= step
+                    ? colors.primary
+                    : colors.surfaceContainerHighest,
+                child: Icon(
+                  i < step || step == 3
+                      ? Icons.check
+                      : Icons.circle,
+                  size: i == step && step != 3 ? 8 : 14,
+                  color: i <= step
+                      ? colors.onPrimary
+                      : colors.onSurfaceVariant,
+                ),
+              ),
+
+              if (i < 3)
+                Expanded(
+                  child: Container(
+                    height: 3,
+                    color: i < step
+                        ? colors.primary
+                        : colors.outlineVariant,
+                  ),
+                ),
+            ],
+          ],
+        ),
+
+        const SizedBox(height: 8),
+
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (var i = 0; i < 4; i++)
+              Expanded(
+                child: Text(
+                  labels[i],
+                  textAlign: i == 0
+                      ? TextAlign.left
+                      : i == 3
+                          ? TextAlign.right
+                          : TextAlign.center,
+
+                  style: Theme.of(context)
+                      .textTheme
+                      .labelSmall,
+                ),
+              ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -819,7 +1267,7 @@ class _PorterHomePageState extends State<PorterHomePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: theme.textTheme.bodyMedium),
+          Text(label, style: theme.textTheme.bodySmall),
           const SizedBox(height: 4),
           Text(value, style: theme.textTheme.bodyLarge),
         ],
@@ -827,67 +1275,43 @@ class _PorterHomePageState extends State<PorterHomePage> {
     );
   }
 
-  Widget _buildEmptyState() {
-    final theme = Theme.of(context);
-
-    const titles = [
-      'ยังไม่มีงานรอรับ',
-      'ไม่มีงานที่กำลังทำ',
-      'ยังไม่มีประวัติงานเสร็จสิ้น',
-    ];
-
-    const descriptions = [
-      'คำขอใหม่และงานที่ถูกคืนเข้าคิวจะแสดงที่นี่',
-      'งานที่คุณรับจะอยู่ที่นี่จนกว่าจะเสร็จสิ้นหรือคืนงาน',
-      'งานที่ทำเสร็จแล้วจะแสดงพร้อมประวัติเหตุการณ์',
-    ];
+  Widget _messageCard(
+    IconData icon,
+    String title,
+    String message,
+  ) {
+    final colors = Theme.of(context).colorScheme;
 
     return Container(
-      width: double.infinity,
       padding: const EdgeInsets.all(28),
-      decoration: _cardDecoration(),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: colors.outlineVariant),
+      ),
       child: Column(
         children: [
-          Icon(
-            Icons.assignment_outlined,
-            size: 42,
-            color: theme.colorScheme.primary,
-          ),
+          Icon(icon, size: 42, color: colors.primary),
           const SizedBox(height: 16),
           Text(
-            titles[_selectedIndex],
-            textAlign: TextAlign.center,
-            style: theme.textTheme.titleMedium,
+            title,
+            style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 8),
-          Text(
-            descriptions[_selectedIndex],
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium,
-          ),
+          Text(message, textAlign: TextAlign.center),
         ],
       ),
     );
   }
 
-  BoxDecoration _cardDecoration() {
-    return BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(24),
-      border: Border.all(
-        color: Theme.of(context).colorScheme.outlineVariant,
-      ),
-    );
-  }
-
   String _formatTime(DateTime value) {
-    String twoDigits(int number) =>
+    final local = value.toLocal();
+
+    String two(int number) =>
         number.toString().padLeft(2, '0');
 
-    return '${twoDigits(value.day)}/'
-        '${twoDigits(value.month)}/'
-        '${value.year + 543} '
-        '${twoDigits(value.hour)}:'
-        '${twoDigits(value.minute)}';
+    return '${two(local.day)}/${two(local.month)}/'
+        '${local.year + 543} '
+        '${two(local.hour)}:${two(local.minute)}';
   }
 }
