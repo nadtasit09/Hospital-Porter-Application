@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 import 'app_models.dart';
@@ -91,13 +92,20 @@ class _PorterHomePageState extends State<PorterHomePage> {
 
       if (!mounted || confirmed != true) return;
 
-      AuthService.instance.signOut();
+      await AuthService.instance.signOut();
+
+      if (!mounted) return;
 
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute<void>(
           builder: (_) => const LoginPage(),
         ),
         (route) => false,
+      );
+    } catch (_) {
+      _showMessage(
+        'ออกจากระบบไม่สำเร็จ กรุณาลองอีกครั้ง',
+        isError: true,
       );
     } finally {
       if (mounted) {

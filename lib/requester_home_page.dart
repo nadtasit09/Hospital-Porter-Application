@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 import 'app_models.dart';
@@ -112,13 +113,23 @@ class _RequesterHomePageState extends State<RequesterHomePage> {
 
       if (!mounted || confirmed != true) return;
 
-      AuthService.instance.signOut();
+      await AuthService.instance.signOut();
+
+      if (!mounted) return;
 
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute<void>(
           builder: (_) => const LoginPage(),
         ),
         (route) => false,
+      );
+    } catch (_) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('ออกจากระบบไม่สำเร็จ กรุณาลองอีกครั้ง'),
+        ),
       );
     } finally {
       if (mounted) {

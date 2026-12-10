@@ -46,7 +46,7 @@ class _LoginPageState extends State<LoginPage> {
     });
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     if (_isSubmitting) return;
 
     if (!(_formKey.currentState?.validate() ?? false)) {
@@ -61,10 +61,12 @@ class _LoginPageState extends State<LoginPage> {
     });
 
     try {
-      final user = AuthService.instance.signIn(
+      final user = await AuthService.instance.signIn(
         username: _usernameController.text,
         password: _passwordController.text,
       );
+
+      if (!mounted) return;
 
       final Widget homePage;
 
@@ -86,11 +88,13 @@ class _LoginPageState extends State<LoginPage> {
         (route) => false,
       );
     } on AuthException catch (error) {
+      if (!mounted) return;
       setState(() {
         _isSubmitting = false;
         _errorMessage = error.message;
       });
     } catch (_) {
+      if (!mounted) return;
       setState(() {
         _isSubmitting = false;
         _errorMessage = 'เข้าสู่ระบบไม่สำเร็จ กรุณาลองอีกครั้ง';

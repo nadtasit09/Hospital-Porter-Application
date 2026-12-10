@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1011894302812",
+    "project_id": "hospital-porter-demo",
+    "storage_bucket": "hospital-porter-demo.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1011894302812:android:92bd14c3a382e576adce99",
+        "android_client_info": {
+          "package_name": "com.example.hospital_porter_application"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCuPxGHeWpHokSFs4crlaqhY4Pz8KuutBw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

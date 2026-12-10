@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 import 'auth_service.dart';
@@ -55,16 +56,32 @@ class PorterAppBar extends StatelessWidget
       return;
     }
 
-    AuthService.instance.signOut();
+    try {
+      // ออกจากระบบ Firebase Authentication
+      await AuthService.instance.signOut();
 
-    // ล้างประวัติหน้าที่เคยเปิด
-    // เพื่อไม่ให้ย้อนกลับเข้าหน้าบัญชีเดิม
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute<void>(
-        builder: (_) => const LoginPage(),
-      ),
-      (route) => false,
-    );
+      // ตรวจสอบว่าหน้าจอยังทำงานอยู่
+      if (!context.mounted) return;
+
+      // ล้างประวัติหน้าที่เคยเปิด
+      // เพื่อไม่ให้ย้อนกลับเข้าหน้าบัญชีเดิม
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute<void>(
+          builder: (_) => const LoginPage(),
+        ),
+        (route) => false,
+      );
+    } catch (_) {
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'ออกจากระบบไม่สำเร็จ กรุณาลองอีกครั้ง',
+          ),
+        ),
+      );
+    }
   }
 
   @override
